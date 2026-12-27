@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { apiRequest } from "./lib/api";
 import { useAppStore, type AuthUser } from "./lib/store";
@@ -35,31 +35,34 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
 export function App() {
   const { darkMode, setUser, setAuthReady, setCartCount } = useAppStore();
+  const hydratedRef = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
   }, [darkMode]);
 
   useEffect(() => {
-    let active = true;
+    if (hydratedRef.current) {
+      return;
+    }
+    hydratedRef.current = true;
     async function hydrate() {
       try {
-        const res = await apiRequest<{ user: AuthUser }>("/api/auth/me");
-        if (active) {
+        const res = await apiRequest<{ authenticated: boolean; user: AuthUser | null }>("/api/auth/session");
+        if (res.authenticated && res.user) {
           setUser(res.user);
           const cart = await apiRequest<{ item_count: number }>("/api/cart").catch(() => null);
           if (cart) setCartCount(cart.item_count);
+        } else {
+          setUser(null, null);
         }
       } catch {
-        if (active) setUser(null, null);
+        setUser(null, null);
       } finally {
-        if (active) setAuthReady(true);
+        setAuthReady(true);
       }
     }
     void hydrate();
-    return () => {
-      active = false;
-    };
   }, [setUser, setAuthReady, setCartCount]);
 
   return (

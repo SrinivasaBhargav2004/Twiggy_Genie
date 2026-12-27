@@ -2,6 +2,8 @@ import { loadAgentConfig, runGenieAgentTurn, type AgentConfig } from "@twiggy/ag
 import {
   OrderLifecycleSimulator,
   acknowledgeHighValueOrder,
+  authenticateMcpToken,
+  authenticateSessionToken,
   cancelOrder,
   checkoutGroupCartToOwnerCart,
   clearCart,
@@ -72,6 +74,7 @@ import {
   createMcpAuthMiddleware,
   csrfProtectionMiddleware,
   errorHandlerMiddleware,
+  extractBearerToken,
   isOriginAllowed,
   normalizeOrigin,
 } from "./middleware.js";
@@ -274,6 +277,34 @@ export function createApiApp(deps?: ApiAppDependencies): {
     }
     clearSessionCookie(res);
     res.status(200).json({ ok: true });
+  });
+
+  app.get("/api/auth/session", async (req, res) => {
+    const bearer = extractBearerToken(req);
+    if (bearer) {
+      const mcpUser = await authenticateMcpToken(prisma, bearer);
+      if (mcpUser) {
+        res.json({ authenticated: true, user: mcpUser });
+        return;
+      }
+      const sessionUser = await authenticateSessionToken(prisma, bearer);
+      if (sessionUser) {
+        res.json({ authenticated: true, user: sessionUser });
+        return;
+      }
+    }
+    const cookieToken =
+      typeof req.cookies?.[SESSION_COOKIE_NAME] === "string"
+        ? req.cookies[SESSION_COOKIE_NAME]
+        : null;
+    if (cookieToken) {
+      const sessionUser = await authenticateSessionToken(prisma, cookieToken);
+      if (sessionUser) {
+        res.json({ authenticated: true, user: sessionUser });
+        return;
+      }
+    }
+    res.json({ authenticated: false, user: null });
   });
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
