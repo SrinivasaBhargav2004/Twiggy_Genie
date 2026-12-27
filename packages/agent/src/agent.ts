@@ -26,6 +26,7 @@ import { mcpToolsToGeminiDeclarations } from "./schema-adapter.js";
 export interface AgentConfig {
   geminiApiKey: string;
   geminiModel: string;
+  fallbackModels: string[];
   mcpServerUrl: string;
   maxToolCalls: number;
   timeoutMs: number;
@@ -74,9 +75,16 @@ function readOptionalNumber(value: string | undefined): number | null {
 }
 
 export function loadAgentConfig(): AgentConfig {
+  const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
+  const rawFallbacks = process.env.GEMINI_FALLBACK_MODELS?.trim() || "gemini-3.1-flash-lite,gemini-3.5-flash-lite";
+  const fallbackModels = rawFallbacks
+    .split(",")
+    .map((m) => m.trim())
+    .filter((m) => m.length > 0 && m !== primaryModel);
   return {
     geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
-    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+    geminiModel: primaryModel,
+    fallbackModels,
     mcpServerUrl: process.env.MCP_SERVER_URL?.trim() || "http://localhost:5000/mcp",
     maxToolCalls: Number(process.env.AGENT_MAX_TOOL_CALLS ?? 10) || 10,
     timeoutMs: Number(process.env.AGENT_TIMEOUT_MS ?? 120000) || 120000,
@@ -154,44 +162,81 @@ function parseExplicitBudgetFromMessage(text: string): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-function isTransientGeminiError(error: unknown): { retryable: boolean; waitMs: number } {
+function isTransientGeminiError(error: unknown): {
+  retryable: boolean;
+  dailyQuotaExhausted: boolean;
+  waitMs: number;
+} {
   const message = error instanceof Error ? error.message : String(error);
+  const dailyQuotaExhausted = /GenerateRequestsPerDay|per day limit|requests per day/i.test(message);
+  if (dailyQuotaExhausted) {
+    return { retryable: false, dailyQuotaExhausted: true, waitMs: 0 };
+  }
   const isRateLimit = /\b429\b|RESOURCE_EXHAUSTED|rate[- ]limit/i.test(message);
   const isUnavailable = /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(message);
   if (!isRateLimit && !isUnavailable) {
-    return { retryable: false, waitMs: 0 };
+    return { retryable: false, dailyQuotaExhausted: false, waitMs: 0 };
   }
   const retryMatch = /retry\s+in\s+(\d+(?:\.\d+)?)s/i.exec(message);
   const seconds = retryMatch
     ? Math.min(65, Math.ceil(Number(retryMatch[1])) + 2)
     : isUnavailable
-      ? 8
-      : 20;
-  return { retryable: true, waitMs: seconds * 1000 };
+      ? 6
+      : 15;
+  return { retryable: true, dailyQuotaExhausted: false, waitMs: seconds * 1000 };
 }
 
 async function generateWithRetry(
   genai: GoogleGenAI,
   request: Parameters<GoogleGenAI["models"]["generateContent"]>[0],
+  fallbackModels: string[],
   maxRetries = 2,
   deadline?: number,
 ) {
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      return await genai.models.generateContent(request);
-    } catch (error) {
-      const transient = isTransientGeminiError(error);
-      if (transient.retryable && attempt < maxRetries) {
-        if (deadline && Date.now() + transient.waitMs > deadline) {
-          throw error;
+  const modelsToTry = [request.model, ...fallbackModels];
+  let lastError: unknown = null;
+
+  for (let modelIdx = 0; modelIdx < modelsToTry.length; modelIdx++) {
+    const activeModel = modelsToTry[modelIdx];
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await genai.models.generateContent({ ...request, model: activeModel });
+      } catch (error) {
+        lastError = error;
+        const transient = isTransientGeminiError(error);
+        if (transient.dailyQuotaExhausted) {
+          break;
         }
-        await new Promise((resolve) => setTimeout(resolve, transient.waitMs));
-        continue;
+        if (transient.retryable && attempt < maxRetries) {
+          if (deadline && Date.now() + transient.waitMs > deadline) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, transient.waitMs));
+          continue;
+        }
+        if (!transient.retryable) {
+          break;
+        }
       }
-      throw error;
     }
   }
-  throw new AppError("AGENT_RETRY_EXHAUSTED", "AI model request failed after retries.", 502);
+
+  const message = lastError instanceof Error ? lastError.message : String(lastError);
+  if (/GenerateRequestsPerDay|RESOURCE_EXHAUSTED|429/i.test(message)) {
+    throw new AppError(
+      "GEMINI_QUOTA_EXCEEDED",
+      "The AI model is temporarily rate-limited or reached its quota. Please try again shortly.",
+      429,
+    );
+  }
+  if (/503|UNAVAILABLE|high demand/i.test(message)) {
+    throw new AppError(
+      "GEMINI_UNAVAILABLE",
+      "The AI model is experiencing high demand right now. Please try again in a moment.",
+      503,
+    );
+  }
+  throw lastError ?? new AppError("AGENT_RETRY_EXHAUSTED", "AI model request failed after retries.", 502);
 }
 
 function sanitizeArgsForLog(args: Record<string, unknown>): Record<string, unknown> {
@@ -469,6 +514,7 @@ export async function runGenieAgentTurn(params: {
             tools: [{ functionDeclarations }],
           },
         },
+        agentConfig.fallbackModels,
         2,
         deadline,
       );

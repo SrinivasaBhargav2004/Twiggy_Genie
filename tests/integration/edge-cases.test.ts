@@ -23,7 +23,8 @@ describe.skipIf(!hasDatabase)("Standalone integration edge cases", () => {
     commerceConfig,
     agentConfig: {
       geminiApiKey: "",
-      geminiModel: "gemini-2.5-flash",
+      geminiModel: "gemini-3.5-flash",
+      fallbackModels: [],
       mcpServerUrl: "http://127.0.0.1:5000/mcp",
       maxToolCalls: 5,
       timeoutMs: 5000,

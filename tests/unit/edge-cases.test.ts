@@ -20,7 +20,8 @@ describe("Standalone unit edge cases", () => {
         prisma: {} as never,
         agentConfig: {
           geminiApiKey: "",
-          geminiModel: "gemini-2.5-flash",
+          geminiModel: "gemini-3.5-flash",
+          fallbackModels: [],
           mcpServerUrl: "http://localhost:5000/mcp",
           maxToolCalls: 5,
           timeoutMs: 5000,
