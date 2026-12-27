@@ -75,8 +75,8 @@ function readOptionalNumber(value: string | undefined): number | null {
 }
 
 export function loadAgentConfig(): AgentConfig {
-  const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash";
-  const rawFallbacks = process.env.GEMINI_FALLBACK_MODELS?.trim() || "gemini-3.1-flash-lite,gemini-3.5-flash-lite";
+  const primaryModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.1-flash-lite";
+  const rawFallbacks = process.env.GEMINI_FALLBACK_MODELS?.trim() || "gemini-3-flash-preview,gemini-3.5-flash";
   const fallbackModels = rawFallbacks
     .split(",")
     .map((m) => m.trim())
@@ -198,13 +198,27 @@ async function generateWithRetry(
 
   for (let modelIdx = 0; modelIdx < modelsToTry.length; modelIdx++) {
     const activeModel = modelsToTry[modelIdx];
+    const hasMoreFallbacks = modelIdx < modelsToTry.length - 1;
+    const perModelConfig =
+      /gemini-3-flash-preview|gemini-2\.5-flash/i.test(activeModel) && request.config
+        ? { ...request.config, thinkingConfig: { thinkingBudget: 0 } }
+        : request.config;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        return await genai.models.generateContent({ ...request, model: activeModel });
+        return await genai.models.generateContent({
+          ...request,
+          model: activeModel,
+          config: perModelConfig,
+        });
       } catch (error) {
         lastError = error;
         const transient = isTransientGeminiError(error);
         if (transient.dailyQuotaExhausted) {
+          break;
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        const isUnavailable = /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(message);
+        if (isUnavailable && hasMoreFallbacks) {
           break;
         }
         if (transient.retryable && attempt < maxRetries) {
@@ -237,6 +251,66 @@ async function generateWithRetry(
     );
   }
   throw lastError ?? new AppError("AGENT_RETRY_EXHAUSTED", "AI model request failed after retries.", 502);
+}
+
+function compactToolResponseForModel(
+  toolName: string,
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  if (toolName === "search_restaurants" && Array.isArray(data.restaurants)) {
+    const restaurants = (data.restaurants as Record<string, unknown>[]).slice(0, 6).map((rest) => ({
+      id: rest.id,
+      name: rest.name,
+      cuisine: rest.cuisine,
+      rating: rest.rating,
+      is_open_now: rest.is_open_now,
+      eta_minutes: rest.eta_minutes,
+      min_dish_price: rest.min_dish_price,
+      sample_dishes: (Array.isArray(rest.sample_dishes)
+        ? (rest.sample_dishes as Record<string, unknown>[])
+        : []
+      )
+        .slice(0, 3)
+        .map((dish) => ({
+          id: dish.id,
+          name: dish.name,
+          price: dish.price,
+          veg_type: dish.veg_type,
+          jain_friendly: dish.jain_friendly,
+          spice_level: dish.spice_level,
+          allergens: dish.allergens,
+          eta_minutes: dish.eta_minutes,
+          rating: dish.rating,
+        })),
+    }));
+    return {
+      city: data.city,
+      effective_diet: data.effective_diet,
+      excluded_allergens: data.excluded_allergens,
+      total: data.total,
+      restaurants,
+    };
+  }
+  if (toolName === "get_menu" && Array.isArray(data.dishes)) {
+    return {
+      restaurant: data.restaurant,
+      effective_diet: data.effective_diet,
+      excluded_allergens: data.excluded_allergens,
+      filtered_out_count: data.filtered_out_count,
+      dishes: (data.dishes as Record<string, unknown>[]).slice(0, 12).map((dish) => ({
+        id: dish.id,
+        name: dish.name,
+        price: dish.price,
+        veg_type: dish.veg_type,
+        jain_friendly: dish.jain_friendly,
+        spice_level: dish.spice_level,
+        allergens: dish.allergens,
+        eta_minutes: dish.eta_minutes,
+        rating: dish.rating,
+      })),
+    };
+  }
+  return data;
 }
 
 function sanitizeArgsForLog(args: Record<string, unknown>): Record<string, unknown> {
@@ -667,7 +741,7 @@ export async function runGenieAgentTurn(params: {
         responseParts.push({
           functionResponse: {
             name: toolName,
-            response: outcomeData,
+            response: compactToolResponseForModel(toolName, outcomeData),
           },
         });
       }
