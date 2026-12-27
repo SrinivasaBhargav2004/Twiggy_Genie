@@ -11,11 +11,7 @@ describe.skipIf(!hasDatabase)("Twiggy Commerce API integration & security", () =
   const commerceConfig = {
     ...loadCommerceConfig(),
     enforceOpenHours: false,
-    simulatorEnabled: true,
-    simulatorAcceptedSeconds: 1,
-    simulatorPreparingSeconds: 2,
-    simulatorOutForDeliverySeconds: 3,
-    simulatorDeliveredSeconds: 4,
+    simulatorEnabled: false,
   };
   const { app, simulator } = createApiApp({ prisma, commerceConfig });
 

@@ -23,7 +23,7 @@
     "audit:comments": "tsx scripts/audit-comments.ts",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run tests/unit tests/security",
-    "test:integration": "vitest run tests/integration",
+    "test:integration": "vitest run tests/integration --no-file-parallelism",
     "test:mcp": "vitest run tests/integration/mcp.test.ts",
     "test:e2e": "playwright test",
     "eval": "tsx evals/run-evals.ts"

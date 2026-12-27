@@ -227,13 +227,13 @@ Every call creates a fresh isolated user with the requested profile (using docum
 
 Verified locally against **PostgreSQL 16.16**:
 
-- `npm run audit:comments`: **PASS** (`0` comments found across `70` source files)
+- `npm run audit:comments`: **PASS** (`0` comments found across `73` source files)
 - `npm run typecheck`: **PASS** (`9/9` workspaces)
 - `npm run build`: **PASS** (all 7 packages + `@twiggy/api` + `@twiggy/web` Vite production bundle)
 - `npm run db:seed` (run twice): **PASS** (`120` restaurants, `3,000` dishes, `6` cities, `40` intents, `3,133` allergen links, idempotent)
-- `npm run test`: **PASS** (`18/18` unit & security tests passed)
-- `npm run test:integration`: **PASS** (`7/7` integration tests passed, including `tests/integration/mcp.test.ts` using the official MCP Client SDK over Streamable HTTP and `tests/integration/api-and-security.test.ts` covering confirmation races, cross-user isolation, high-value two-step approval, and group carts)
-- `npm run test:e2e`: **PASS** (`2/2` Playwright tests passed in Google Chrome across landing, signup, dashboard, restaurants, menu, add-to-cart, checkout confirmation, live order tracking, 3-panel Genie Chat desktop & mobile, and MCP token generation with zero console errors or 404s)
+- `npm run test`: **PASS** (`26/26` unit & security tests passed across `3` files)
+- `npm run test:integration`: **PASS** (`13/13` integration tests passed across `3` files, including official MCP Client SDK over Streamable HTTP, confirmation expiry/reuse/race/high-value tests, unavailable dish rejection, dish replacement, full lifecycle simulator + SSE stream, cross-user isolation, and `503 GEMINI_API_KEY_MISSING`)
+- `npm run test:e2e`: **PASS** (`3/3` Playwright tests passed in Google Chrome across landing, signup, dashboard, restaurants, menu, add-to-cart, checkout confirmation, live order tracking, 3-panel Genie Chat desktop & mobile, MCP token generation, dark mode toggle, and graceful voice input fallback with zero console errors or 404s)
 
 ## Evaluation Results
 
