@@ -129,16 +129,21 @@ function clearSessionCookie(res: Response): void {
 }
 
 function collectAllowedOrigins(): string[] {
+  const isProd = process.env.NODE_ENV === "production";
   const rawSources = [
     process.env.FRONTEND_URL ?? "",
     process.env.ALLOWED_ORIGINS ?? "",
     process.env.BACKEND_URL ?? "",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:4173",
-    "http://127.0.0.1:4173",
-    "http://localhost:5000",
-    "http://127.0.0.1:5000",
+    ...(isProd
+      ? []
+      : [
+          "http://localhost:5173",
+          "http://127.0.0.1:5173",
+          "http://localhost:4173",
+          "http://127.0.0.1:4173",
+          "http://localhost:5000",
+          "http://127.0.0.1:5000",
+        ]),
   ];
   const unique = new Set<string>();
   for (const source of rawSources) {
@@ -160,7 +165,14 @@ export function createApiApp(deps?: ApiAppDependencies): {
 } {
   const prisma = deps?.prisma ?? getPrismaClient();
   const commerceConfig = deps?.commerceConfig ?? loadCommerceConfig();
-  const agentConfig = deps?.agentConfig ?? loadAgentConfig();
+  const agentConfig = deps?.agentConfig ?? {
+    ...loadAgentConfig(),
+    mcpServerUrl:
+      process.env.MCP_SERVER_URL?.trim() ||
+      (process.env.BACKEND_URL?.trim()
+        ? `${process.env.BACKEND_URL.trim().replace(/\/+$/, "")}/mcp`
+        : `http://127.0.0.1:${process.env.PORT ?? 5000}/mcp`),
+  };
   const simulator = deps?.simulator ?? new OrderLifecycleSimulator(prisma, commerceConfig);
 
   const allowedOrigins = collectAllowedOrigins();

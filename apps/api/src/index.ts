@@ -7,12 +7,13 @@ const { app, simulator, agentConfig } = createApiApp();
 
 const server = app.listen(port, "0.0.0.0", () => {
   simulator.start();
+  const baseUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, "") || `http://localhost:${port}`;
   console.log(
     JSON.stringify({
       event: "server_started",
       port,
-      mcp: `http://localhost:${port}/mcp`,
-      health: `http://localhost:${port}/health`,
+      mcp: `${baseUrl}/mcp`,
+      health: `${baseUrl}/health`,
       aiConfigured: Boolean(agentConfig.geminiApiKey),
       model: agentConfig.geminiModel,
     }),

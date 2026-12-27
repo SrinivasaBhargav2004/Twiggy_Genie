@@ -1,6 +1,6 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
-RUN apk add --no-cache openssl libc6-compat
+RUN apk add --no-cache openssl libc6-compat unzip
 COPY package.json tsconfig.base.json ./
 COPY prisma ./prisma
 COPY apps/api/package.json ./apps/api/package.json
@@ -26,7 +26,7 @@ RUN npm run build --workspace=@twiggy/shared \
 
 FROM node:22-alpine AS runner
 WORKDIR /app
-RUN apk add --no-cache openssl libc6-compat
+RUN apk add --no-cache openssl libc6-compat unzip
 ENV NODE_ENV=production
 COPY --from=builder /app ./
 EXPOSE 5000

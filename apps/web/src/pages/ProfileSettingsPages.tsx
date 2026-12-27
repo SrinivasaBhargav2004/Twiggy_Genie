@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, KeyRound, MapPin, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
-import { apiRequest } from "../lib/api";
+import { API_BASE_URL, apiRequest } from "../lib/api";
 import { ALLERGEN_OPTIONS, CITIES, CUISINE_LIST } from "../lib/food-images";
 import { useAppStore, type AuthUser } from "../lib/store";
 
@@ -393,7 +393,9 @@ export function McpSettingsPage() {
   const pushToast = useAppStore((state) => state.pushToast);
   const [label, setLabel] = useState("Claude Desktop / MCP Inspector");
   const [newToken, setNewToken] = useState<string | null>(null);
-  const mcpUrl = `${window.location.protocol}//${window.location.hostname}:5000/mcp`;
+  const mcpUrl = API_BASE_URL
+    ? `${API_BASE_URL.replace(/\/+$/, "")}/mcp`
+    : `${window.location.origin}/mcp`;
 
   const tokensQuery = useQuery({
     queryKey: ["mcp-tokens"],

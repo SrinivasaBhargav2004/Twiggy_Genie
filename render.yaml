@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_FALLBACK_MODELS
+        value: gemini-3-flash-preview,gemini-3.5-flash
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MCP_TOKEN_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      - key: MCP_SERVER_URL
+        sync: false
+      - key: CONFIRMATION_TTL_SECONDS
+        value: 300
+      - key: HIGH_VALUE_THRESHOLD
+        value: 2000
+      - key: DELIVERY_SPEED_KMPH
+        value: 25
+      - key: ORDER_SIMULATOR_ENABLED
+        value: true
+      - key: ENFORCE_OPEN_HOURS
+        value: true
+      - key: AGENT_TIMEOUT_MS
+        value: 120000
