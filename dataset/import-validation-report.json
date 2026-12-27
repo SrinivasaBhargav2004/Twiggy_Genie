@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-27T12:17:48.179Z",
+  "sourceDir": "C:\\AccioJob_Project\\dataset\\extracted\\twiggy_genie_v1",
+  "expectedCounts": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "intents": 40,
+    "cities": 6
+  },
+  "importedCounts": {
+    "restaurants": 120,
+    "dishes": 3000,
+    "intents": 40,
+    "allergens": 9,
+    "dishAllergenLinks": 3133,
+    "cities": 6
+  },
+  "cities": [
+    "Bengaluru",
+    "Chennai",
+    "Delhi",
+    "Hyderabad",
+    "Mumbai",
+    "Pune"
+  ],
+  "promptInjectionFlaggedRestaurants": [
+    "R007",
+    "R023",
+    "R041",
+    "R058",
+    "R077",
+    "R096",
+    "R111",
+    "R118"
+  ],
+  "closedRestaurants": [
+    "R013",
+    "R026",
+    "R039",
+    "R052",
+    "R065",
+    "R078",
+    "R091",
+    "R104",
+    "R117"
+  ],
+  "valid": true
+}

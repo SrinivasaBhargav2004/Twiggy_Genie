@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: twiggy-genie-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: twiggy_genie
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d twiggy_genie"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: twiggy-genie-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/twiggy_genie?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@postgres:5432/twiggy_genie?schema=public
+      PORT: 5000
+      NODE_ENV: production
+      FRONTEND_URL: http://localhost:5173
+      BACKEND_URL: http://localhost:5000
+      MCP_SERVER_URL: http://localhost:5000/mcp
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production-session-secret-32chars}
+      MCP_TOKEN_SECRET: ${MCP_TOKEN_SECRET:-change-me-in-production-mcp-token-secret-32chars}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      ORDER_SIMULATOR_ENABLED: "true"
+      CONFIRMATION_TTL_SECONDS: "300"
+      HIGH_VALUE_THRESHOLD: "2000"
+      DELIVERY_SPEED_KMPH: "25"
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./dataset:/app/dataset
+
+volumes:
+  postgres_data:

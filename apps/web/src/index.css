@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand: #FF6B35;
+  --color-brand-hover: #E85A26;
+  --color-forest: #15803D;
+  --color-cream: #FFF9F5;
+  --color-obsidian: #101114;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --surface-bg: #FFF9F5;
+  --surface-card: #FFFFFF;
+  --surface-elevated: #FFF3EB;
+  --surface-border: #F1DFD3;
+  --text-primary: #1F1916;
+  --text-secondary: #685B54;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface-bg: #101114;
+  --surface-card: #181A1F;
+  --surface-elevated: #22252C;
+  --surface-border: #2C3039;
+  --text-primary: #F5F2F0;
+  --text-secondary: #A69FA0;
+}
+
+html,
+body {
+  background-color: var(--surface-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid var(--surface-border);
+}
+
+.surface-elevated {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--surface-border);
+}
+
+.text-muted {
+  color: var(--text-secondary);
+}
+
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.voice-bar {
+  animation: waveBar 0.8s ease-in-out infinite;
+}

@@ -1,0 +1,48 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "npm install && npm run dataset:download && npm run db:generate && npm run build:packages",
+    "dataset:download": "tsx scripts/download-dataset.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx scripts/seed.ts",
+    "build:packages": "npm run build --workspace=@twiggy/shared && npm run build --workspace=@twiggy/guardrails && npm run build --workspace=@twiggy/database && npm run build --workspace=@twiggy/commerce && npm run build --workspace=@twiggy/mcp-server && npm run build --workspace=@twiggy/mcp-client && npm run build --workspace=@twiggy/agent",
+    "build": "npm run build:packages && npm run build --workspace=@twiggy/api && npm run build --workspace=@twiggy/web",
+    "dev": "concurrently -k -n api,web -c orange,green \"npm run dev --workspace=@twiggy/api\" \"npm run dev --workspace=@twiggy/web\"",
+    "start": "npm run start --workspace=@twiggy/api",
+    "lint": "tsx scripts/audit-comments.ts",
+    "audit:comments": "tsx scripts/audit-comments.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run tests/unit tests/security",
+    "test:integration": "vitest run tests/integration",
+    "test:mcp": "vitest run tests/integration/mcp.test.ts",
+    "test:e2e": "playwright test",
+    "eval": "tsx evals/run-evals.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^22.13.10",
+    "concurrently": "^9.1.2",
+    "prisma": "6.19.3",
+    "supertest": "^7.0.0",
+    "@types/supertest": "^6.0.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
