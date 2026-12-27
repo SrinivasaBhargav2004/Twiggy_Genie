@@ -106,6 +106,35 @@ export function createMcpAuthMiddleware(prisma: PrismaClient) {
   };
 }
 
+export function normalizeOrigin(raw: string): string {
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  try {
+    const parsed = new URL(trimmed);
+    return `${parsed.protocol}//${parsed.host}`.toLowerCase();
+  } catch {
+    return trimmed.toLowerCase();
+  }
+}
+
+export function isOriginAllowed(origin: string, allowedOrigins: string[]): boolean {
+  const normalized = normalizeOrigin(origin);
+  if (allowedOrigins.includes("*")) {
+    return true;
+  }
+  if (allowedOrigins.some((entry) => normalizeOrigin(entry) === normalized)) {
+    return true;
+  }
+  if (process.env.NODE_ENV !== "production") {
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) {
+      return true;
+    }
+  }
+  if (/^https:\/\/twiggy[\w-]*\.vercel\.app$/i.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
 export function csrfProtectionMiddleware(allowedOrigins: string[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const safeMethods = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -122,7 +151,7 @@ export function csrfProtectionMiddleware(allowedOrigins: string[]) {
       next();
       return;
     }
-    if (allowedOrigins.includes(origin) || allowedOrigins.includes("*")) {
+    if (isOriginAllowed(origin, allowedOrigins)) {
       next();
       return;
     }

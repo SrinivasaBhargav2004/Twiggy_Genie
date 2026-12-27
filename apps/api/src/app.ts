@@ -72,6 +72,8 @@ import {
   createMcpAuthMiddleware,
   csrfProtectionMiddleware,
   errorHandlerMiddleware,
+  isOriginAllowed,
+  normalizeOrigin,
 } from "./middleware.js";
 
 export interface ApiAppDependencies {
@@ -103,17 +105,47 @@ function parseStringList(raw: unknown): string[] | undefined {
 }
 
 function setSessionCookie(res: Response, token: string, expiresAt: Date): void {
+  const isProd = process.env.NODE_ENV === "production";
   res.cookie(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
     expires: expiresAt,
     path: "/",
   });
 }
 
 function clearSessionCookie(res: Response): void {
-  res.clearCookie(SESSION_COOKIE_NAME, { path: "/" });
+  const isProd = process.env.NODE_ENV === "production";
+  res.clearCookie(SESSION_COOKIE_NAME, {
+    path: "/",
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure: isProd,
+  });
+}
+
+function collectAllowedOrigins(): string[] {
+  const rawSources = [
+    process.env.FRONTEND_URL ?? "",
+    process.env.ALLOWED_ORIGINS ?? "",
+    process.env.BACKEND_URL ?? "",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+    "http://localhost:5000",
+    "http://127.0.0.1:5000",
+  ];
+  const unique = new Set<string>();
+  for (const source of rawSources) {
+    for (const part of source.split(",")) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      unique.add(cleaned === "*" ? "*" : normalizeOrigin(cleaned));
+    }
+  }
+  return [...unique];
 }
 
 export function createApiApp(deps?: ApiAppDependencies): {
@@ -128,14 +160,7 @@ export function createApiApp(deps?: ApiAppDependencies): {
   const agentConfig = deps?.agentConfig ?? loadAgentConfig();
   const simulator = deps?.simulator ?? new OrderLifecycleSimulator(prisma, commerceConfig);
 
-  const frontendOrigin = process.env.FRONTEND_URL?.trim() || "http://localhost:5173";
-  const allowedOrigins = [
-    frontendOrigin,
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:4173",
-    "http://localhost:5000",
-  ];
+  const allowedOrigins = collectAllowedOrigins();
 
   const app = express();
   app.set("trust proxy", 1);
@@ -149,7 +174,7 @@ export function createApiApp(deps?: ApiAppDependencies): {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || isOriginAllowed(origin, allowedOrigins)) {
           callback(null, true);
           return;
         }
