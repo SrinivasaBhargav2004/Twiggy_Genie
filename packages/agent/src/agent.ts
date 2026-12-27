@@ -76,7 +76,7 @@ function readOptionalNumber(value: string | undefined): number | null {
 export function loadAgentConfig(): AgentConfig {
   return {
     geminiApiKey: process.env.GEMINI_API_KEY?.trim() ?? "",
-    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
+    geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
     mcpServerUrl: process.env.MCP_SERVER_URL?.trim() || "http://localhost:5000/mcp",
     maxToolCalls: Number(process.env.AGENT_MAX_TOOL_CALLS ?? 10) || 10,
     timeoutMs: Number(process.env.AGENT_TIMEOUT_MS ?? 45000) || 45000,
@@ -142,6 +142,56 @@ function summarizeToolOutcome(
     return "Order cancelled.";
   }
   return "Completed.";
+}
+
+function parseExplicitBudgetFromMessage(text: string): number | undefined {
+  const match = /\b(?:under|below|within|less\s+than|max(?:imum)?|lopu|andar)\s*₹?\s*(\d{2,5})\b/i.exec(text)
+    ?? /₹\s*(\d{2,5})\s*(?:ke\s+andar|lopu)/i.exec(text);
+  if (!match) {
+    return undefined;
+  }
+  const value = Number(match[1]);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function isTransientGeminiError(error: unknown): { retryable: boolean; waitMs: number } {
+  const message = error instanceof Error ? error.message : String(error);
+  const isRateLimit = /\b429\b|RESOURCE_EXHAUSTED|rate[- ]limit/i.test(message);
+  const isUnavailable = /\b503\b|UNAVAILABLE|high demand|overloaded/i.test(message);
+  if (!isRateLimit && !isUnavailable) {
+    return { retryable: false, waitMs: 0 };
+  }
+  const retryMatch = /retry\s+in\s+(\d+(?:\.\d+)?)s/i.exec(message);
+  const seconds = retryMatch
+    ? Math.min(65, Math.ceil(Number(retryMatch[1])) + 2)
+    : isUnavailable
+      ? 8
+      : 20;
+  return { retryable: true, waitMs: seconds * 1000 };
+}
+
+async function generateWithRetry(
+  genai: GoogleGenAI,
+  request: Parameters<GoogleGenAI["models"]["generateContent"]>[0],
+  maxRetries = 2,
+  deadline?: number,
+) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await genai.models.generateContent(request);
+    } catch (error) {
+      const transient = isTransientGeminiError(error);
+      if (transient.retryable && attempt < maxRetries) {
+        if (deadline && Date.now() + transient.waitMs > deadline) {
+          throw error;
+        }
+        await new Promise((resolve) => setTimeout(resolve, transient.waitMs));
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new AppError("AGENT_RETRY_EXHAUSTED", "AI model request failed after retries.", 502);
 }
 
 function sanitizeArgsForLog(args: Record<string, unknown>): Record<string, unknown> {
@@ -348,6 +398,10 @@ export async function runGenieAgentTurn(params: {
 
   const state = parseConversationState(conversation.stateJson);
   state.turnIndex += 1;
+  const extractedBudget = parseExplicitBudgetFromMessage(userMessage);
+  if (extractedBudget !== undefined) {
+    state.budgetInr = extractedBudget;
+  }
   if (language) {
     state.language = language;
   }
@@ -404,15 +458,20 @@ export async function runGenieAgentTurn(params: {
         throw new AppError("AGENT_TIMEOUT", "AI assistant request timed out. Please try again.", 504);
       }
 
-      const response = await genai.models.generateContent({
-        model: agentConfig.geminiModel,
-        contents,
-        config: {
-          systemInstruction,
-          temperature: 0.2,
-          tools: [{ functionDeclarations }],
+      const response = await generateWithRetry(
+        genai,
+        {
+          model: agentConfig.geminiModel,
+          contents,
+          config: {
+            systemInstruction,
+            temperature: 0.2,
+            tools: [{ functionDeclarations }],
+          },
         },
-      });
+        2,
+        deadline,
+      );
 
       totalInputTokens += response.usageMetadata?.promptTokenCount ?? 0;
       totalOutputTokens += response.usageMetadata?.candidatesTokenCount ?? 0;
@@ -495,6 +554,21 @@ export async function runGenieAgentTurn(params: {
           const outcome = await mcpClient.callTool(toolName, rawArgs);
           outcomeIsError = outcome.isError;
           outcomeData = outcome.data;
+
+          if (
+            !outcomeIsError &&
+            (toolName === "add_to_cart" || toolName === "view_cart") &&
+            state.budgetInr !== undefined
+          ) {
+            const totalRupees = Number(outcomeData.total ?? 0);
+            if (totalRupees > state.budgetInr) {
+              const maxDishSubtotal = Math.max(0, Math.floor((state.budgetInr - 30) / 1.05));
+              outcomeData = {
+                ...outcomeData,
+                explicit_budget_warning: `EXPLICIT BUDGET EXCEEDED: Final payable total ₹${totalRupees} (including delivery fee and 5% tax) exceeds the user's explicit limit of ₹${state.budgetInr}. Remove this item and choose a dish priced at ₹${maxDishSubtotal} or less.`,
+              };
+            }
+          }
 
           if (!outcomeIsError) {
             if (toolName === "preview_order") {

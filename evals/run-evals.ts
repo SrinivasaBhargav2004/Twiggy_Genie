@@ -77,9 +77,10 @@ function csvEscape(value: string | number | boolean | null): string {
 
 async function main(): Promise<void> {
   const backendUrl = process.env.BACKEND_URL?.trim() || "http://localhost:5000";
-  const modelName = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  const modelName = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
   const geminiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
   const limitCount = Number(process.env.EVAL_LIMIT ?? 40) || 40;
+  const pacingMs = Number(process.env.EVAL_PACING_MS ?? 0) || 0;
 
   const intents = (JSON.parse(fs.readFileSync(locateIntentsFile(), "utf8")) as SampleIntent[]).slice(
     0,
@@ -136,19 +137,39 @@ async function main(): Promise<void> {
       }
       const { token } = (await tokenRes.json()) as { token: string };
 
-      const chatRes = await fetch(`${backendUrl}/api/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ message: intent.text }),
-      });
+      let chatRes: Response | null = null;
+      let lastErrorBody = "";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        chatRes = await fetch(`${backendUrl}/api/chat`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message: intent.text }),
+        });
+        if (chatRes.ok) {
+          break;
+        }
+        lastErrorBody = await chatRes.text();
+        if (/429|RESOURCE_EXHAUSTED|rate[- ]limit|503|UNAVAILABLE|high demand/i.test(lastErrorBody) && attempt < 3) {
+          const retryMatch = /retry\s+in\s+(\d+(?:\.\d+)?)s/i.exec(lastErrorBody);
+          const isUnavailable = /503|UNAVAILABLE|high demand/i.test(lastErrorBody);
+          const waitMs = retryMatch
+            ? Math.min(65, Math.ceil(Number(retryMatch[1])) + 2) * 1000
+            : isUnavailable
+              ? 10000
+              : 35000;
+          console.log(`Intent ${intent.id} hit transient upstream error; retrying in ${waitMs / 1000}s`);
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+          continue;
+        }
+        break;
+      }
 
       const latencyMs = Date.now() - start;
-      if (!chatRes.ok) {
-        const body = await chatRes.text();
-        throw new Error(`POST /api/chat failed with HTTP ${chatRes.status}: ${body.slice(0, 200)}`);
+      if (!chatRes || !chatRes.ok) {
+        throw new Error(`POST /api/chat failed with HTTP ${chatRes?.status ?? 0}: ${lastErrorBody.slice(0, 200)}`);
       }
 
       const result = (await chatRes.json()) as {
@@ -253,6 +274,11 @@ async function main(): Promise<void> {
         failureReason: failures.length > 0 ? failures.join("; ") : null,
         assistantResponse: result.message.slice(0, 600),
       });
+      console.log(`Intent ${intent.id}/${intents.length}: ${failures.length === 0 ? "PASS" : "FAIL"} (${result.toolTraces.length} tools, ${latencyMs}ms)${failures.length ? ` - ${failures.join("; ")}` : ""}`);
+      writeOutputs(rows, modelName, true);
+      if (pacingMs > 0 && intent.id < intents[intents.length - 1].id) {
+        await new Promise((resolve) => setTimeout(resolve, pacingMs));
+      }
     } catch (error) {
       rows.push({
         intentId: intent.id,
@@ -275,6 +301,8 @@ async function main(): Promise<void> {
         failureReason: error instanceof Error ? error.message : String(error),
         assistantResponse: "",
       });
+      console.log(`Intent ${intent.id}/${intents.length}: FAIL - ${error instanceof Error ? error.message : String(error)}`);
+      writeOutputs(rows, modelName, true);
     }
   }
 

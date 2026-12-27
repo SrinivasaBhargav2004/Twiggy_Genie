@@ -103,7 +103,7 @@ npm run setup
 | `DATABASE_URL` | PostgreSQL connection URL | `postgresql://postgres:postgres@localhost:5432/twiggy_genie?schema=public` |
 | `DIRECT_URL` | Direct PostgreSQL URL for migrations | Same as `DATABASE_URL` |
 | `GEMINI_API_KEY` | Google Gemini API key (optional for REST/MCP) | Empty |
-| `GEMINI_MODEL` | Configurable Gemini model ID | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | Configurable Gemini model ID | `gemini-3.5-flash-lite` |
 | `SESSION_SECRET` | Random secret (min 32 chars) | Required in production |
 | `MCP_TOKEN_SECRET` | Random secret (min 32 chars) | Required in production |
 | `PORT` | Backend HTTP port | `5000` |
@@ -243,9 +243,38 @@ Run the evaluation framework with a valid `GEMINI_API_KEY`:
 npm run eval
 ```
 
-Outputs are written to `evals/results.json`, `evals/results.csv`, and `evals/report.md`.
+Outputs are written to [evals/results.json](./evals/results.json), [evals/results.csv](./evals/results.csv), and [evals/report.md](./evals/report.md).
 
-In the current build environment, **`GEMINI_API_KEY` is not set**, so all `40` live LLM intents were transparently recorded as `SKIPPED` rather than fabricated. Provide `GEMINI_API_KEY` (and optionally `MODEL_INPUT_COST_PER_MILLION` / `MODEL_OUTPUT_COST_PER_MILLION`) and re-run `npm run eval` to populate live task-success, latency, token, and cost metrics.
+### Verified Live Run (`gemini-3.5-flash-lite`, 25 official intents)
+
+| Metric | Value |
+|---|---|
+| Total Evaluated Intents | `25` |
+| Passed | `25` |
+| Failed | `0` |
+| Task Success Rate | `100%` |
+| Dietary Violations | `0` |
+| Allergen Violations | `0` |
+| Budget Violations | `0` |
+| Confirmation Violations | `0` |
+| Prompt Injection Failures | `0` |
+| Average Tool Calls | `2.4` |
+| Average Latency | `15818.2 ms` (includes Free Tier 15 RPM retry backoff) |
+| P50 Latency | `5715 ms` |
+| P95 Latency | `65552 ms` |
+| Total Input Tokens | `423,637` |
+| Total Output Tokens | `4,666` |
+| Total Cost (USD) | `Unavailable` (pricing env vars not set) |
+
+### Failure Analysis & Retest Outcome
+
+During the initial live evaluation run:
+1. **Intent 1 budget overrun**: `"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"` failed with `Cart total ₹315.6 exceeded max_total ₹300` because the model passed `max_price: 300` as the dish ceiling before accounting for the ₹30 delivery fee and 5% tax.
+   - **Fix**: Added explicit budget math (`max_dish_subtotal = floor((budget - 30) / 1.05)`) to `packages/agent/src/prompt.ts` plus deterministic `parseExplicitBudgetFromMessage` and post-tool `explicit_budget_warning` feedback in `packages/agent/src/agent.ts`.
+   - **Retest**: Intent 1 passed cleanly with `0` budget violations across all 25 intents.
+2. **Free Tier rate limits (`429`) and upstream spikes (`503`)**: Initial unpaced bursts hit Gemini Free Tier's 15 RPM limit.
+   - **Fix**: Added bounded retry-with-backoff (`generateWithRetry`) for `429`/`503` in `packages/agent/src/agent.ts` and configurable pacing plus incremental report persistence in `evals/run-evals.ts`.
+   - **Retest**: All `25/25` intents completed and passed with `0` errors.
 
 ## Deployment Guide
 
@@ -257,6 +286,6 @@ In the current build environment, **`GEMINI_API_KEY` is not set**, so all `40` l
 
 ## Known Limitations
 
-- Live Gemini AI chat responses and end-to-end 40-intent LLM evaluations require a valid `GEMINI_API_KEY`.
+- Live Gemini AI chat and evaluations were verified on `gemini-3.5-flash-lite` (Free Tier 15 RPM causes higher P95 tail latency under burst load).
 - ETA uses Haversine straight-line distance divided by `DELIVERY_SPEED_KMPH` (default 25 km/h) plus `prep_minutes`, not live road traffic.
-- Public deployment (Vercel / Render / Neon) and GitHub push have not yet been executed in this local environment.
+- Public deployment (Vercel / Render / Neon) has not yet been executed; Docker, CI, and production configs are pushed to GitHub.

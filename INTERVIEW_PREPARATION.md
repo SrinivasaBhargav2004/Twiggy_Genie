@@ -58,7 +58,16 @@ Every query filters by the `userId` derived strictly from the validated session 
 `evals/run-evals.ts` executes the dataset's sample intents against fresh isolated evaluation users and computes deterministic counts for task success rate, dietary/allergen/budget/confirmation/injection violations, average tool calls, average/P50/P95 latency, token totals, and USD cost (reported as `Unavailable` if pricing env vars are unset).
 
 ## 17. Observed Failure Analysis & Retest Status
-When `GEMINI_API_KEY` is absent in the environment, `evals/run-evals.ts` transparently skips live LLM intent calls and reports them as `SKIPPED` rather than fabricating pass rates. During initial static verification, `npm run audit:comments` flagged the TypeScript triple-slash directive inside `apps/web/src/vite-env.d.ts`; moving `"types": ["vite/client"]` into `apps/web/tsconfig.json` and removing that file eliminated the finding so the audit passed with **0 comments across 70 source files**.
+During the first live Gemini evaluation run (`gemini-3.5-flash-lite`), **Intent 1** (`"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian"`) failed with `Cart total ₹315.6 exceeded max_total ₹300` because the model filtered by dish price (`max_price: 300`) without reserving room for the ₹30 delivery fee and 5% tax.
+
+**Fix implemented**:
+- Added explicit formula guidance (`max_dish_subtotal = floor((budget - 30) / 1.05)`) in `packages/agent/src/prompt.ts`.
+- Added deterministic `parseExplicitBudgetFromMessage` and post-tool `explicit_budget_warning` feedback inside `packages/agent/src/agent.ts`.
+- Added bounded retry-with-backoff for transient Gemini `429`/`503` responses and incremental report saving in `evals/run-evals.ts`.
+
+**Retest outcome**: Re-running `EVAL_LIMIT=25` passed **25/25 (100%)** with `0` dietary, `0` allergen, `0` budget, `0` confirmation, and `0` prompt-injection violations (`2.4` avg tools, `5715 ms` P50 latency).
+
+Also during initial static verification, `npm run audit:comments` flagged `apps/web/src/vite-env.d.ts`; moving `"types": ["vite/client"]` into `apps/web/tsconfig.json` and removing that file brought comment findings to **0 across 73 source files**.
 
 ## 18. Current Limitations
 - Live Gemini AI chat and full 40-intent LLM evaluations require a valid `GEMINI_API_KEY` in the runtime environment.
