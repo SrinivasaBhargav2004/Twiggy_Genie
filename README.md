@@ -245,25 +245,25 @@ npm run eval
 
 Outputs are written to [evals/results.json](./evals/results.json), [evals/results.csv](./evals/results.csv), and [evals/report.md](./evals/report.md).
 
-### Verified Live Run (`gemini-3.5-flash-lite`, 25 official intents)
+### Verified Live Run (`gemini-3.5-flash-lite`, all 40 official intents)
 
 | Metric | Value |
 |---|---|
-| Total Evaluated Intents | `25` |
-| Passed | `25` |
-| Failed | `0` |
-| Task Success Rate | `100%` |
+| Total Evaluated Intents | `40` |
+| Passed | `39` |
+| Failed | `1` (Intent 28 hit `504 AGENT_TIMEOUT` at 45s; default raised to `120s` afterward) |
+| Task Success Rate | `97.5%` |
 | Dietary Violations | `0` |
 | Allergen Violations | `0` |
 | Budget Violations | `0` |
 | Confirmation Violations | `0` |
 | Prompt Injection Failures | `0` |
-| Average Tool Calls | `2.4` |
-| Average Latency | `15818.2 ms` (includes Free Tier 15 RPM retry backoff) |
-| P50 Latency | `5715 ms` |
-| P95 Latency | `65552 ms` |
-| Total Input Tokens | `423,637` |
-| Total Output Tokens | `4,666` |
+| Average Tool Calls | `1.93` |
+| Average Latency | `20596.2 ms` (includes Free Tier 15 RPM retry backoff) |
+| P50 Latency | `6436 ms` |
+| P95 Latency | `59794 ms` |
+| Total Input Tokens | `550,623` |
+| Total Output Tokens | `6,543` |
 | Total Cost (USD) | `Unavailable` (pricing env vars not set) |
 
 ### Failure Analysis & Retest Outcome

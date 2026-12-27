@@ -79,7 +79,7 @@ export function loadAgentConfig(): AgentConfig {
     geminiModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
     mcpServerUrl: process.env.MCP_SERVER_URL?.trim() || "http://localhost:5000/mcp",
     maxToolCalls: Number(process.env.AGENT_MAX_TOOL_CALLS ?? 10) || 10,
-    timeoutMs: Number(process.env.AGENT_TIMEOUT_MS ?? 45000) || 45000,
+    timeoutMs: Number(process.env.AGENT_TIMEOUT_MS ?? 120000) || 120000,
     inputCostPerMillionUsd: readOptionalNumber(process.env.MODEL_INPUT_COST_PER_MILLION),
     outputCostPerMillionUsd: readOptionalNumber(process.env.MODEL_OUTPUT_COST_PER_MILLION),
   };

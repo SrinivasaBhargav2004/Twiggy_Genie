@@ -152,14 +152,17 @@ async function main(): Promise<void> {
           break;
         }
         lastErrorBody = await chatRes.text();
-        if (/429|RESOURCE_EXHAUSTED|rate[- ]limit|503|UNAVAILABLE|high demand/i.test(lastErrorBody) && attempt < 3) {
+        if (/429|RESOURCE_EXHAUSTED|rate[- ]limit|503|UNAVAILABLE|high demand|504|AGENT_TIMEOUT/i.test(lastErrorBody) && attempt < 3) {
           const retryMatch = /retry\s+in\s+(\d+(?:\.\d+)?)s/i.exec(lastErrorBody);
+          const isTimeout = /504|AGENT_TIMEOUT/i.test(lastErrorBody);
           const isUnavailable = /503|UNAVAILABLE|high demand/i.test(lastErrorBody);
           const waitMs = retryMatch
             ? Math.min(65, Math.ceil(Number(retryMatch[1])) + 2) * 1000
-            : isUnavailable
-              ? 10000
-              : 35000;
+            : isTimeout
+              ? 15000
+              : isUnavailable
+                ? 10000
+                : 35000;
           console.log(`Intent ${intent.id} hit transient upstream error; retrying in ${waitMs / 1000}s`);
           await new Promise((resolve) => setTimeout(resolve, waitMs));
           continue;
