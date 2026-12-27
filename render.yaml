@@ -9,7 +9,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: PORT
-        value: 5000
+        value: "5000"
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
@@ -33,14 +33,14 @@ services:
       - key: MCP_SERVER_URL
         sync: false
       - key: CONFIRMATION_TTL_SECONDS
-        value: 300
+        value: "300"
       - key: HIGH_VALUE_THRESHOLD
-        value: 2000
+        value: "2000"
       - key: DELIVERY_SPEED_KMPH
-        value: 25
+        value: "25"
       - key: ORDER_SIMULATOR_ENABLED
-        value: true
+        value: "true"
       - key: ENFORCE_OPEN_HOURS
-        value: true
+        value: "true"
       - key: AGENT_TIMEOUT_MS
-        value: 120000
+        value: "120000"

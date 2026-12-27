@@ -1,7 +1,7 @@
-FROM node:22-alpine AS builder
+FROM node:22-slim AS builder
 WORKDIR /app
-RUN apk add --no-cache openssl libc6-compat unzip
-COPY package.json tsconfig.base.json ./
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates unzip python3 make g++ && rm -rf /var/lib/apt/lists/*
+COPY package.json package-lock.json tsconfig.base.json ./
 COPY prisma ./prisma
 COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
@@ -12,7 +12,7 @@ COPY packages/commerce/package.json ./packages/commerce/package.json
 COPY packages/mcp-server/package.json ./packages/mcp-server/package.json
 COPY packages/mcp-client/package.json ./packages/mcp-client/package.json
 COPY packages/agent/package.json ./packages/agent/package.json
-RUN npm install
+RUN npm ci
 COPY . .
 RUN npx prisma generate
 RUN npm run build --workspace=@twiggy/shared \
@@ -24,9 +24,9 @@ RUN npm run build --workspace=@twiggy/shared \
   && npm run build --workspace=@twiggy/agent \
   && npm run build --workspace=@twiggy/api
 
-FROM node:22-alpine AS runner
+FROM node:22-slim AS runner
 WORKDIR /app
-RUN apk add --no-cache openssl libc6-compat unzip
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates unzip && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 COPY --from=builder /app ./
 EXPOSE 5000
