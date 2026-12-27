@@ -29,15 +29,17 @@
     "eval": "tsx evals/run-evals.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.20.0",
+    "@neon/env": "^2.2.1",
     "@prisma/client": "6.19.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.51.1",
     "@types/node": "^22.13.10",
+    "@types/supertest": "^6.0.2",
     "concurrently": "^9.1.2",
     "prisma": "6.19.3",
     "supertest": "^7.0.0",
-    "@types/supertest": "^6.0.2",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"

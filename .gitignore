@@ -16,3 +16,4 @@ evals/private
 dataset/extracted
 .embedded-pg
 *.tsbuildinfo
+.neon

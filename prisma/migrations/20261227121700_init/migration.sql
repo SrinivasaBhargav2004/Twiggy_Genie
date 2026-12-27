@@ -1,28 +1,19 @@
-﻿-- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
--- CreateEnum
 CREATE TYPE "DietPreference" AS ENUM ('veg', 'nonveg', 'jain', 'eggetarian');
 
--- CreateEnum
 CREATE TYPE "VegType" AS ENUM ('veg', 'egg', 'nonveg');
 
--- CreateEnum
 CREATE TYPE "LanguagePreference" AS ENUM ('en', 'hi', 'hinglish', 'te', 'tenglish');
 
--- CreateEnum
 CREATE TYPE "OrderStatus" AS ENUM ('PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED');
 
--- CreateEnum
 CREATE TYPE "ConfirmationStatus" AS ENUM ('PENDING', 'AWAITING_HIGH_VALUE', 'HIGH_VALUE_CONFIRMED', 'CONSUMED', 'INVALIDATED', 'EXPIRED');
 
--- CreateEnum
 CREATE TYPE "MessageRole" AS ENUM ('user', 'assistant', 'system', 'tool');
 
--- CreateEnum
 CREATE TYPE "GroupCartStatus" AS ENUM ('OPEN', 'LOCKED', 'ORDERED', 'EXPIRED');
 
--- CreateTable
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "fullName" TEXT NOT NULL,
@@ -36,7 +27,6 @@ CREATE TABLE "User" (
     CONSTRAINT "User_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "UserProfile" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -55,7 +45,6 @@ CREATE TABLE "UserProfile" (
     CONSTRAINT "UserProfile_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Address" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -71,7 +60,6 @@ CREATE TABLE "Address" (
     CONSTRAINT "Address_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Session" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -83,7 +71,6 @@ CREATE TABLE "Session" (
     CONSTRAINT "Session_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "MCPToken" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -98,7 +85,6 @@ CREATE TABLE "MCPToken" (
     CONSTRAINT "MCPToken_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Restaurant" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -118,7 +104,6 @@ CREATE TABLE "Restaurant" (
     CONSTRAINT "Restaurant_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Allergen" (
     "id" TEXT NOT NULL,
     "code" TEXT NOT NULL,
@@ -128,7 +113,6 @@ CREATE TABLE "Allergen" (
     CONSTRAINT "Allergen_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Dish" (
     "id" TEXT NOT NULL,
     "restaurantId" TEXT NOT NULL,
@@ -147,7 +131,6 @@ CREATE TABLE "Dish" (
     CONSTRAINT "Dish_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "DishAllergen" (
     "dishId" TEXT NOT NULL,
     "allergenId" TEXT NOT NULL,
@@ -155,7 +138,6 @@ CREATE TABLE "DishAllergen" (
     CONSTRAINT "DishAllergen_pkey" PRIMARY KEY ("dishId","allergenId")
 );
 
--- CreateTable
 CREATE TABLE "Cart" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -167,7 +149,6 @@ CREATE TABLE "Cart" (
     CONSTRAINT "Cart_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "CartItem" (
     "id" TEXT NOT NULL,
     "cartId" TEXT NOT NULL,
@@ -180,7 +161,6 @@ CREATE TABLE "CartItem" (
     CONSTRAINT "CartItem_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "OrderConfirmation" (
     "id" TEXT NOT NULL,
     "token" TEXT NOT NULL,
@@ -210,7 +190,6 @@ CREATE TABLE "OrderConfirmation" (
     CONSTRAINT "OrderConfirmation_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Order" (
     "id" TEXT NOT NULL,
     "orderNumber" TEXT NOT NULL,
@@ -237,7 +216,6 @@ CREATE TABLE "Order" (
     CONSTRAINT "Order_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "OrderItem" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
@@ -254,7 +232,6 @@ CREATE TABLE "OrderItem" (
     CONSTRAINT "OrderItem_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "OrderStatusHistory" (
     "id" TEXT NOT NULL,
     "orderId" TEXT NOT NULL,
@@ -265,7 +242,6 @@ CREATE TABLE "OrderStatusHistory" (
     CONSTRAINT "OrderStatusHistory_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Conversation" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -277,7 +253,6 @@ CREATE TABLE "Conversation" (
     CONSTRAINT "Conversation_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "Message" (
     "id" TEXT NOT NULL,
     "conversationId" TEXT NOT NULL,
@@ -291,7 +266,6 @@ CREATE TABLE "Message" (
     CONSTRAINT "Message_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "ToolExecution" (
     "id" TEXT NOT NULL,
     "conversationId" TEXT NOT NULL,
@@ -306,7 +280,6 @@ CREATE TABLE "ToolExecution" (
     CONSTRAINT "ToolExecution_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "UserPreference" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
@@ -319,7 +292,6 @@ CREATE TABLE "UserPreference" (
     CONSTRAINT "UserPreference_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "EvaluationIntent" (
     "id" INTEGER NOT NULL,
     "profileJson" JSONB NOT NULL,
@@ -330,7 +302,6 @@ CREATE TABLE "EvaluationIntent" (
     CONSTRAINT "EvaluationIntent_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "EvaluationRun" (
     "id" TEXT NOT NULL,
     "modelName" TEXT NOT NULL,
@@ -356,7 +327,6 @@ CREATE TABLE "EvaluationRun" (
     CONSTRAINT "EvaluationRun_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "EvaluationResult" (
     "id" TEXT NOT NULL,
     "runId" TEXT NOT NULL,
@@ -380,7 +350,6 @@ CREATE TABLE "EvaluationResult" (
     CONSTRAINT "EvaluationResult_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "GroupCart" (
     "id" TEXT NOT NULL,
     "ownerId" TEXT NOT NULL,
@@ -396,7 +365,6 @@ CREATE TABLE "GroupCart" (
     CONSTRAINT "GroupCart_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "GroupCartMember" (
     "id" TEXT NOT NULL,
     "groupId" TEXT NOT NULL,
@@ -407,7 +375,6 @@ CREATE TABLE "GroupCartMember" (
     CONSTRAINT "GroupCartMember_pkey" PRIMARY KEY ("id")
 );
 
--- CreateTable
 CREATE TABLE "GroupCartItem" (
     "id" TEXT NOT NULL,
     "groupId" TEXT NOT NULL,
@@ -421,237 +388,158 @@ CREATE TABLE "GroupCartItem" (
     CONSTRAINT "GroupCartItem_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
--- CreateIndex
 CREATE UNIQUE INDEX "UserProfile_userId_key" ON "UserProfile"("userId");
 
--- CreateIndex
 CREATE INDEX "Address_userId_idx" ON "Address"("userId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "Session_tokenHash_key" ON "Session"("tokenHash");
 
--- CreateIndex
 CREATE INDEX "Session_userId_idx" ON "Session"("userId");
 
--- CreateIndex
 CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
 
--- CreateIndex
 CREATE UNIQUE INDEX "MCPToken_tokenHash_key" ON "MCPToken"("tokenHash");
 
--- CreateIndex
 CREATE INDEX "MCPToken_userId_idx" ON "MCPToken"("userId");
 
--- CreateIndex
 CREATE INDEX "Restaurant_city_idx" ON "Restaurant"("city");
 
--- CreateIndex
 CREATE INDEX "Restaurant_cuisine_idx" ON "Restaurant"("cuisine");
 
--- CreateIndex
 CREATE INDEX "Restaurant_isOpen_idx" ON "Restaurant"("isOpen");
 
--- CreateIndex
 CREATE INDEX "Restaurant_rating_idx" ON "Restaurant"("rating");
 
--- CreateIndex
 CREATE UNIQUE INDEX "Allergen_code_key" ON "Allergen"("code");
 
--- CreateIndex
 CREATE INDEX "Dish_restaurantId_idx" ON "Dish"("restaurantId");
 
--- CreateIndex
 CREATE INDEX "Dish_vegType_idx" ON "Dish"("vegType");
 
--- CreateIndex
 CREATE INDEX "Dish_jainFriendly_idx" ON "Dish"("jainFriendly");
 
--- CreateIndex
 CREATE INDEX "Dish_pricePaise_idx" ON "Dish"("pricePaise");
 
--- CreateIndex
 CREATE INDEX "Dish_spiceLevel_idx" ON "Dish"("spiceLevel");
 
--- CreateIndex
 CREATE INDEX "Dish_rating_idx" ON "Dish"("rating");
 
--- CreateIndex
 CREATE INDEX "DishAllergen_allergenId_idx" ON "DishAllergen"("allergenId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "Cart_userId_key" ON "Cart"("userId");
 
--- CreateIndex
 CREATE INDEX "CartItem_cartId_idx" ON "CartItem"("cartId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "CartItem_cartId_dishId_key" ON "CartItem"("cartId", "dishId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "OrderConfirmation_token_key" ON "OrderConfirmation"("token");
 
--- CreateIndex
 CREATE INDEX "OrderConfirmation_userId_idx" ON "OrderConfirmation"("userId");
 
--- CreateIndex
 CREATE INDEX "OrderConfirmation_cartId_idx" ON "OrderConfirmation"("cartId");
 
--- CreateIndex
 CREATE INDEX "OrderConfirmation_expiresAt_idx" ON "OrderConfirmation"("expiresAt");
 
--- CreateIndex
 CREATE UNIQUE INDEX "Order_orderNumber_key" ON "Order"("orderNumber");
 
--- CreateIndex
 CREATE UNIQUE INDEX "Order_confirmationId_key" ON "Order"("confirmationId");
 
--- CreateIndex
 CREATE INDEX "Order_userId_idx" ON "Order"("userId");
 
--- CreateIndex
 CREATE INDEX "Order_restaurantId_idx" ON "Order"("restaurantId");
 
--- CreateIndex
 CREATE INDEX "Order_status_idx" ON "Order"("status");
 
--- CreateIndex
 CREATE INDEX "Order_nextStatusAt_idx" ON "Order"("nextStatusAt");
 
--- CreateIndex
 CREATE INDEX "OrderItem_orderId_idx" ON "OrderItem"("orderId");
 
--- CreateIndex
 CREATE INDEX "OrderStatusHistory_orderId_idx" ON "OrderStatusHistory"("orderId");
 
--- CreateIndex
 CREATE INDEX "Conversation_userId_idx" ON "Conversation"("userId");
 
--- CreateIndex
 CREATE INDEX "Message_conversationId_idx" ON "Message"("conversationId");
 
--- CreateIndex
 CREATE INDEX "ToolExecution_conversationId_idx" ON "ToolExecution"("conversationId");
 
--- CreateIndex
 CREATE INDEX "ToolExecution_toolName_idx" ON "ToolExecution"("toolName");
 
--- CreateIndex
 CREATE INDEX "UserPreference_userId_idx" ON "UserPreference"("userId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "UserPreference_userId_key_key" ON "UserPreference"("userId", "key");
 
--- CreateIndex
 CREATE INDEX "EvaluationResult_runId_idx" ON "EvaluationResult"("runId");
 
--- CreateIndex
 CREATE INDEX "EvaluationResult_intentId_idx" ON "EvaluationResult"("intentId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "GroupCart_inviteCode_key" ON "GroupCart"("inviteCode");
 
--- CreateIndex
 CREATE INDEX "GroupCart_ownerId_idx" ON "GroupCart"("ownerId");
 
--- CreateIndex
 CREATE INDEX "GroupCartMember_userId_idx" ON "GroupCartMember"("userId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "GroupCartMember_groupId_userId_key" ON "GroupCartMember"("groupId", "userId");
 
--- CreateIndex
 CREATE INDEX "GroupCartItem_groupId_idx" ON "GroupCartItem"("groupId");
 
--- CreateIndex
 CREATE UNIQUE INDEX "GroupCartItem_groupId_userId_dishId_key" ON "GroupCartItem"("groupId", "userId", "dishId");
 
--- AddForeignKey
 ALTER TABLE "UserProfile" ADD CONSTRAINT "UserProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Address" ADD CONSTRAINT "Address_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "MCPToken" ADD CONSTRAINT "MCPToken_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Dish" ADD CONSTRAINT "Dish_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "DishAllergen" ADD CONSTRAINT "DishAllergen_dishId_fkey" FOREIGN KEY ("dishId") REFERENCES "Dish"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "DishAllergen" ADD CONSTRAINT "DishAllergen_allergenId_fkey" FOREIGN KEY ("allergenId") REFERENCES "Allergen"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Cart" ADD CONSTRAINT "Cart_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Cart" ADD CONSTRAINT "Cart_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "CartItem" ADD CONSTRAINT "CartItem_cartId_fkey" FOREIGN KEY ("cartId") REFERENCES "Cart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "CartItem" ADD CONSTRAINT "CartItem_dishId_fkey" FOREIGN KEY ("dishId") REFERENCES "Dish"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "OrderConfirmation" ADD CONSTRAINT "OrderConfirmation_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "OrderConfirmation" ADD CONSTRAINT "OrderConfirmation_cartId_fkey" FOREIGN KEY ("cartId") REFERENCES "Cart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_restaurantId_fkey" FOREIGN KEY ("restaurantId") REFERENCES "Restaurant"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Order" ADD CONSTRAINT "Order_confirmationId_fkey" FOREIGN KEY ("confirmationId") REFERENCES "OrderConfirmation"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_dishId_fkey" FOREIGN KEY ("dishId") REFERENCES "Dish"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "OrderStatusHistory" ADD CONSTRAINT "OrderStatusHistory_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Conversation" ADD CONSTRAINT "Conversation_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "Message" ADD CONSTRAINT "Message_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "ToolExecution" ADD CONSTRAINT "ToolExecution_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "UserPreference" ADD CONSTRAINT "UserPreference_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "EvaluationResult" ADD CONSTRAINT "EvaluationResult_runId_fkey" FOREIGN KEY ("runId") REFERENCES "EvaluationRun"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "GroupCart" ADD CONSTRAINT "GroupCart_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "GroupCartMember" ADD CONSTRAINT "GroupCartMember_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "GroupCart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "GroupCartMember" ADD CONSTRAINT "GroupCartMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "GroupCartItem" ADD CONSTRAINT "GroupCartItem_groupId_fkey" FOREIGN KEY ("groupId") REFERENCES "GroupCart"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- AddForeignKey
 ALTER TABLE "GroupCartItem" ADD CONSTRAINT "GroupCartItem_dishId_fkey" FOREIGN KEY ("dishId") REFERENCES "Dish"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
